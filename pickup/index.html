@@ -72,6 +72,18 @@ a{color:var(--accent)}
 .tag{display:inline-block;font-size:15px;font-weight:700;color:#fff;padding:3px 10px;border-radius:8px;vertical-align:3px;margin-right:8px}
 .tag.pickup{background:#2f6f4f}.tag.ship{background:#3a6ea5}
 .shipinfo{margin-top:10px;font-size:18px}
+/* 7-11 門市搜尋 */
+.sugg{border:1.5px solid var(--line);border-radius:12px;margin-top:6px;overflow:hidden;background:var(--card)}
+.sugg>div{padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
+.sugg>div:first-child{border-top:0}
+.sugg>div:active,.sugg>div:hover{background:var(--soft)}
+.sugg b{font-size:19px}.sugg .id{color:var(--mute);font-size:15px;margin-left:6px}
+.sugg .ad{font-size:15px;color:var(--mute)}
+.sugg .none{color:var(--warn);cursor:default}
+.picked{margin-top:8px;border-radius:12px;padding:12px 14px;font-size:17px;line-height:1.6}
+.picked.ok{background:#e6f4ea;color:#1e5631}
+.picked.warn{background:#fff4d6;color:#7a5200}
+.picked b{font-size:20px}
 </style>
 </head>
 <body>
@@ -124,6 +136,7 @@ a{color:var(--accent)}
       </div>
       <label for="cAddr" class="addrLabel">收件地址</label>
       <input type="text" id="cAddr" class="addr" autocomplete="off">
+      <div class="sugg hidden"></div><div class="picked hidden"></div>
     </div>
     <div class="msg" id="custMsg"></div>
     <button class="go" id="btnCustDone">完成</button>
@@ -167,6 +180,7 @@ a{color:var(--accent)}
         </div>
         <label for="sAddr" class="addrLabel">收件地址</label>
         <input type="text" id="sAddr" class="addr" autocomplete="off">
+        <div class="sugg hidden"></div><div class="picked hidden"></div>
       </div>
     </div>
   </div>
@@ -318,10 +332,85 @@ function applyShip(){
   const t = isStore() ? '取貨門市（' + sel.ship + ' 店名或店號）' : '收件地址';
   const ph = isStore() ? '例：彰化中正門市' : '例：彰化縣彰化市中正路一段 100 號';
   document.querySelectorAll('.addrLabel').forEach(l => l.textContent = t);
-  document.querySelectorAll('input.addr').forEach(i => i.placeholder = ph);
+  document.querySelectorAll('input.addr').forEach(i => { i.placeholder = isStore() ? '打店名、店號或地址關鍵字' : ph; refreshPicker(i); });
+  if (isStore()) loadStores();
 }
+
+// ---------- 7-11 門市搜尋（資料來源：7-11 電子地圖，整理成 stores711.json） ----------
+let STORES = null, storesLoading = null;
+function loadStores(){
+  if (STORES || storesLoading) return storesLoading;
+  storesLoading = fetch('stores711.json').then(r => r.json()).then(d => { STORES = d; document.querySelectorAll('input.addr').forEach(refreshPicker); })
+    .catch(() => { storesLoading = null; });
+  return storesLoading;
+}
+const norm = s => String(s || '').replace(/\s+/g, '').replace(/臺/g, '台').toLowerCase();
+function searchStores(q){
+  if (!STORES) return [];
+  const raw = String(q || '').replace(/7-?11|711|統一超商|門市|店號|[（）()]/gi, ' ').trim();
+  if (!raw) return [];
+  const words = raw.split(/\s+/).map(norm).filter(Boolean);
+  const scored = [];
+  for (const s of STORES){
+    const id = s[0], name = norm(s[1]), addr = norm(s[2]);
+    let score = 0, ok = true;
+    for (const w of words){
+      if (/^\d+$/.test(w)){ if (id === w) score += 100; else if (id.startsWith(w)) score += 40; else { ok = false; break; } }
+      else if (name === w) score += 90;
+      else if (name.startsWith(w)) score += 60;
+      else if (name.includes(w)) score += 40;
+      else if (addr.includes(w)) score += 15;
+      else { ok = false; break; }
+    }
+    if (ok) scored.push([score, s]);
+  }
+  return scored.sort((a, b) => b[0] - a[0]).slice(0, 8).map(x => x[1]);
+}
+const storeText = s => s[1] + '門市（店號 ' + s[0] + '）' + s[2];
+// 依輸入框內容更新：建議清單、已選門市的確認框
+function refreshPicker(inp){
+  const box = inp.nextElementSibling, picked = box.nextElementSibling;
+  if (!box || !box.classList.contains('sugg')) return;
+  const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[ch]));
+  if (!isStore()){ box.classList.add('hidden'); picked.classList.add('hidden'); return; }
+  const sel = inp.dataset.store ? JSON.parse(inp.dataset.store) : null;
+  if (sel){
+    box.classList.add('hidden');
+    picked.className = 'picked ok';
+    picked.innerHTML = '✅ <b>' + esc(sel[1]) + '門市</b>　店號 ' + esc(sel[0]) + '<br>📍 ' + esc(sel[2]) + '<br><span style="font-size:15px">請跟客人確認地址是否正確</span>';
+    return;
+  }
+  picked.classList.add('hidden');
+  const q = inp.value.trim();
+  if (!q){ box.classList.add('hidden'); return; }
+  if (!STORES){ box.classList.remove('hidden'); box.innerHTML = '<div class="none" style="color:var(--mute)">門市資料載入中…</div>'; return; }
+  const list = searchStores(q);
+  box.classList.remove('hidden');
+  if (!list.length){ box.innerHTML = '<div class="none">⚠️ 找不到「' + esc(q) + '」，請確認店名或店號（也可以打地址的路名試試）</div>'; return; }
+  box.innerHTML = list.map((s, i) => '<div data-i="' + i + '"><b>' + esc(s[1]) + '門市</b><span class="id">店號 ' + esc(s[0]) + '</span><div class="ad">' + esc(s[2]) + '</div></div>').join('');
+  box.querySelectorAll('[data-i]').forEach(d => d.onclick = () => pickStore(inp, list[+d.dataset.i]));
+}
+function pickStore(inp, s){
+  inp.dataset.store = s ? JSON.stringify(s) : '';
+  if (s) inp.value = s[1] + '門市（' + s[0] + '）';
+  refreshPicker(inp);
+  if (s) inp.blur();
+  renderSummary();
+}
+document.querySelectorAll('input.addr').forEach(inp => inp.addEventListener('input', () => {
+  if (inp.dataset.store) inp.dataset.store = '';
+  inp.dataset.warned = '';
+  refreshPicker(inp);
+}));
+// 送出用的地址文字：選了門市就帶完整店名＋店號＋地址
+function addrValue(inp){
+  if (isStore() && inp.dataset.store) return storeText(JSON.parse(inp.dataset.store));
+  return inp.value.trim();
+}
+function copyAddr(from, to){ to.value = from.value; to.dataset.store = from.dataset.store || ''; refreshPicker(to); }
 function resetForm(){
   ['cName','cPhone','cAddr','sName','sPhone','sAddr','amount','due','orderNo','memo','note'].forEach(id => $(id).value = '');
+  ['cAddr','sAddr'].forEach(id => { $(id).dataset.store = ''; $(id).dataset.warned = ''; });
   sel = { ...DEFAULTS };
   items = [{ name: '', qty: 1 }];
   document.querySelectorAll('.seg').forEach(paintSeg);
@@ -378,7 +467,7 @@ function renderItems(){
 }
 $('btnAddItem').onclick = () => { items.push({ name: '', qty: 1 }); renderItems(); const ns = $('items').querySelectorAll('textarea.n'); ns[ns.length - 1].focus(); };
 
-function customer(){ return { name: $('sName').value.trim(), phone: cleanPhone($('sPhone').value), addr: $('sAddr').value.trim() }; }
+function customer(){ return { name: $('sName').value.trim(), phone: cleanPhone($('sPhone').value), addr: addrValue($('sAddr')) }; }
 const shipText = c => sel.ship + (isStore() ? ' 取貨門市：' : '　地址：') + (c.addr || '（未填）');
 function taskTitle(){
   const c = customer(), m = $('memo').value.trim();
@@ -409,7 +498,7 @@ document.querySelectorAll('.mode').forEach(b => b.onclick = () => {
 });
 // 店員直接填：把客人畫面已經填的帶過去
 $('btnStaffFirst').onclick = () => {
-  $('sName').value = $('cName').value.trim(); $('sPhone').value = cleanPhone($('cPhone').value); $('sAddr').value = $('cAddr').value.trim();
+  $('sName').value = $('cName').value.trim(); $('sPhone').value = cleanPhone($('cPhone').value); copyAddr($('cAddr'), $('sAddr'));
   show('staffView'); $('custEdit').classList.remove('hidden'); $('whoBox').classList.add('hidden'); renderSummary();
 };
 $('btnCustCancel').onclick = () => { resetForm(); show('homeView'); };
@@ -419,9 +508,14 @@ $('btnCustDone').onclick = () => {
   const name = $('cName').value.trim(), phone = cleanPhone($('cPhone').value);
   if (!name) return setMsg('custMsg', '請輸入姓名', 'err');
   if (!/^09\d{8}$/.test(phone) && !/^0\d{7,9}$/.test(phone)) return setMsg('custMsg', '請確認手機號碼（例：0912345678）', 'err');
-  const addr = $('cAddr').value.trim();
+  const ca = $('cAddr'), addr = ca.value.trim();
   if (mode === 'ship' && !addr) return setMsg('custMsg', isStore() ? '請填寫取貨門市' : '請填寫收件地址', 'err');
-  $('sName').value = name; $('sPhone').value = phone; $('sAddr').value = addr;
+  // 7-11 沒有從清單點選：先提醒一次，再按一次才放行（避免新開的門市不在清單裡就卡住）
+  if (mode === 'ship' && isStore() && !ca.dataset.store && !ca.dataset.warned){
+    ca.dataset.warned = '1';
+    return setMsg('custMsg', '請從清單點選您的取貨門市，確認地址是否正確。\n如果清單裡找不到，再按一次「完成」即可。', 'err');
+  }
+  $('sName').value = name; $('sPhone').value = phone; copyAddr(ca, $('sAddr'));
   document.activeElement && document.activeElement.blur();
   show('thanksView');
 };
@@ -435,6 +529,9 @@ $('btnSubmit').onclick = async () => {
   const list = items.map(i => ({ name: i.name.trim(), qty: i.qty })).filter(i => i.name);
   if (!c.name || !c.phone){ $('custEdit').classList.remove('hidden'); $('whoBox').classList.add('hidden'); return setMsg('submitMsg', '請填客人姓名和電話', 'err'); }
   if (mode === 'ship' && !c.addr){ $('custEdit').classList.remove('hidden'); $('whoBox').classList.add('hidden'); return setMsg('submitMsg', isStore() ? '請填取貨門市' : '請填收件地址', 'err'); }
+  if (mode === 'ship' && isStore() && !$('sAddr').dataset.store && !confirm('7-11 門市「' + c.addr + '」不是從清單選的，可能打錯。\n確定要用這個門市送出嗎？')){
+    $('custEdit').classList.remove('hidden'); $('whoBox').classList.add('hidden'); refreshPicker($('sAddr')); return;
+  }
   if (!list.length) return setMsg('submitMsg', '請至少輸入一個品項', 'err');
   if (sel.pay === '已付款' && $('amount').value === '') return setMsg('submitMsg', '已付款請填付款金額', 'err');
   $('btnSubmit').disabled = true;
