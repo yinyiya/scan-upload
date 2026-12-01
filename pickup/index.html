@@ -49,8 +49,11 @@ a{color:var(--accent)}
 .seg button.on.g{background:#2e8b57}.seg button.on.r{background:#d64545}.seg button.on.b{background:#3a6ea5}.seg button.on.n{background:#6b6b6b}
 
 /* 品項 */
-.item{display:flex;gap:10px;align-items:center;margin-bottom:10px}
-.item input.n{flex:1}
+.item{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.item .no{font-size:14px;color:var(--mute);font-weight:600;margin-bottom:6px}
+.item textarea.n{width:100%;min-height:0;font-size:20px;line-height:1.4;resize:none;overflow:hidden;display:block}
+.item .ctl{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+.item .ctl .lb{font-size:15px;color:var(--mute);font-weight:600;white-space:nowrap}
 .qty{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .qty button{width:52px;height:56px;padding:0;font-size:26px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
 .qty input{width:70px;text-align:center;padding:14px 4px}
@@ -118,8 +121,6 @@ a{color:var(--accent)}
       <div class="seg" data-key="ship">
         <button data-v="宅配" data-c="b">🏠 宅配</button>
         <button data-v="7-11" data-c="b">7-11</button>
-        <button data-v="全家" data-c="b">全家</button>
-        <button data-v="萊爾富" data-c="b">萊爾富</button>
       </div>
       <label for="cAddr" class="addrLabel">收件地址</label>
       <input type="text" id="cAddr" class="addr" autocomplete="off">
@@ -163,8 +164,6 @@ a{color:var(--accent)}
         <div class="seg" data-key="ship">
           <button data-v="宅配" data-c="b">🏠 宅配</button>
           <button data-v="7-11" data-c="b">7-11</button>
-          <button data-v="全家" data-c="b">全家</button>
-          <button data-v="萊爾富" data-c="b">萊爾富</button>
         </div>
         <label for="sAddr" class="addrLabel">收件地址</label>
         <input type="text" id="sAddr" class="addr" autocomplete="off">
@@ -317,7 +316,7 @@ function applyMode(){
 }
 function applyShip(){
   const t = isStore() ? '取貨門市（' + sel.ship + ' 店名或店號）' : '收件地址';
-  const ph = isStore() ? '例：彰化中正門市 / 123456' : '例：彰化縣彰化市中正路一段 100 號';
+  const ph = isStore() ? '例：彰化中正門市' : '例：彰化縣彰化市中正路一段 100 號';
   document.querySelectorAll('.addrLabel').forEach(l => l.textContent = t);
   document.querySelectorAll('input.addr').forEach(i => i.placeholder = ph);
 }
@@ -357,13 +356,18 @@ function renderItems(){
   const box = $('items'); box.innerHTML = '';
   items.forEach((it, i) => {
     const d = document.createElement('div'); d.className = 'item';
-    d.innerHTML = '<input class="n" type="text" placeholder="品名（例：玄燁 30g）" autocomplete="off">' +
-      '<div class="qty"><button type="button">−</button><input type="number" inputmode="numeric" min="1"><button type="button">＋</button></div>' +
-      '<button class="del" type="button" title="刪除">✕</button>';
-    const [n, q] = d.querySelectorAll('input');
-    const [minus, plus, del] = d.querySelectorAll('button');
+    d.innerHTML = '<div class="no">品項 ' + (i + 1) + '</div>' +
+      '<textarea class="n" rows="1" placeholder="品名（例：玄燁 30g）" autocomplete="off"></textarea>' +
+      '<div class="ctl"><span class="lb">數量</span>' +
+      '<div class="qty"><button type="button">−</button><input type="number" inputmode="numeric" min="1"><button type="button">＋</button>' +
+      '<button class="del" type="button" title="刪除">✕</button></div></div>';
+    const n = d.querySelector('textarea.n'), q = d.querySelector('.qty input');
+    const [minus, plus, del] = d.querySelectorAll('.qty button');
     n.value = it.name; q.value = it.qty;
-    n.oninput = () => { it.name = n.value; renderSummary(); };
+    // 品名會自動換行、長高，打多長都看得到
+    const grow = () => { n.style.height = 'auto'; n.style.height = n.scrollHeight + 'px'; };
+    n.oninput = () => { if (/\n/.test(n.value)) n.value = n.value.replace(/\n+/g, ' '); it.name = n.value; grow(); renderSummary(); };
+    requestAnimationFrame(grow);
     q.oninput = () => { it.qty = Math.max(1, parseInt(q.value, 10) || 1); renderSummary(); };
     minus.onclick = () => { it.qty = Math.max(1, it.qty - 1); q.value = it.qty; renderSummary(); };
     plus.onclick = () => { it.qty = Math.min(999, it.qty + 1); q.value = it.qty; renderSummary(); };
@@ -372,7 +376,7 @@ function renderItems(){
   });
   renderSummary();
 }
-$('btnAddItem').onclick = () => { items.push({ name: '', qty: 1 }); renderItems(); const ns = $('items').querySelectorAll('input.n'); ns[ns.length - 1].focus(); };
+$('btnAddItem').onclick = () => { items.push({ name: '', qty: 1 }); renderItems(); const ns = $('items').querySelectorAll('textarea.n'); ns[ns.length - 1].focus(); };
 
 function customer(){ return { name: $('sName').value.trim(), phone: cleanPhone($('sPhone').value), addr: $('sAddr').value.trim() }; }
 const shipText = c => sel.ship + (isStore() ? ' 取貨門市：' : '　地址：') + (c.addr || '（未填）');
