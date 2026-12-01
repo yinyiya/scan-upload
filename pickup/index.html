@@ -50,8 +50,9 @@ a{color:var(--accent)}
 
 /* 品項 */
 .item{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
-.item .no{font-size:14px;color:var(--mute);font-weight:600;margin-bottom:6px}
-.item textarea.n{width:100%;min-height:0;font-size:20px;line-height:1.4;resize:none;overflow:hidden;display:block}
+.item .no{font-size:15px;color:var(--mute);font-weight:700;margin-bottom:8px}
+.item textarea.n{width:100%;min-height:60px;font-size:21px;line-height:1.4;padding:14px;resize:none;overflow:hidden;display:block;background:var(--card);border:2px solid #c9c5bd}
+.item textarea.n:focus{border-color:var(--accent)}
 .item .ctl{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
 .item .ctl .lb{font-size:15px;color:var(--mute);font-weight:600;white-space:nowrap}
 .qty{display:flex;align-items:center;gap:6px;flex:0 0 auto}
@@ -275,6 +276,8 @@ function show(v){
   $('btnAccount').classList.toggle('hidden', custSide || !me.pass);
   $('title').textContent = custSide ? '🪵 原木香 ' + MODE_NAME[mode] + '登記' : '🪵 門市缺貨登記（自取／補寄）';
   window.scrollTo(0, 0);
+  // 店員畫面出現後，重新量品項欄位高度
+  if (v === 'staffView') requestAnimationFrame(() => document.querySelectorAll('#items textarea.n').forEach(t => t._grow && t._grow()));
 }
 function showSetup(open){
   $('loginCard').classList.toggle('hidden', !open);
@@ -454,7 +457,9 @@ function renderItems(){
     const [minus, plus, del] = d.querySelectorAll('.qty button');
     n.value = it.name; q.value = it.qty;
     // 品名會自動換行、長高，打多長都看得到
-    const grow = () => { n.style.height = 'auto'; n.style.height = n.scrollHeight + 'px'; };
+    // 畫面隱藏時 scrollHeight 是 0，不要把欄位壓扁
+    const grow = () => { if (!n.offsetParent) return; n.style.height = 'auto'; n.style.height = Math.max(60, n.scrollHeight + 4) + 'px'; };
+    n._grow = grow;
     n.oninput = () => { if (/\n/.test(n.value)) n.value = n.value.replace(/\n+/g, ' '); it.name = n.value; grow(); renderSummary(); };
     requestAnimationFrame(grow);
     q.oninput = () => { it.qty = Math.max(1, parseInt(q.value, 10) || 1); renderSummary(); };
