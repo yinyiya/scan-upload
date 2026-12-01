@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>門市缺貨登記（自取／補寄）</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1f1f1f;--mute:#6b6b6b;--line:#e3e1dc;--accent:#2f6f4f;--accent-ink:#fff;--warn:#b3261e;--ok:#2f6f4f;--soft:#eaf3ee;--wood:#8a5a2b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;padding:20px 24px calc(28px + env(safe-area-inset-bottom))}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+header h1{font-size:22px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+.step{font-size:15px;color:var(--mute);margin-bottom:8px;font-weight:600}
+button{appearance:none;border:0;border-radius:12px;padding:16px 18px;font-size:19px;font-weight:700;background:var(--accent);color:var(--accent-ink);width:100%;cursor:pointer;font-family:inherit}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button.small{width:auto;padding:8px 14px;font-size:15px;font-weight:600}
+button:disabled{opacity:.45}
+input,textarea{width:100%;padding:14px;border:1.5px solid var(--line);border-radius:12px;font-size:20px;background:var(--bg);color:var(--ink);font-family:inherit}
+input:focus,textarea:focus{outline:none;border-color:var(--accent);background:var(--card)}
+textarea{font-size:17px;min-height:70px;resize:vertical}
+label{font-size:15px;color:var(--mute);display:block;margin:14px 0 6px;font-weight:600}
+.row{display:flex;gap:12px}.row>*{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}}
+.msg{font-size:16px;margin-top:10px;white-space:pre-wrap}
+.msg.err{color:var(--warn);font-weight:600}.msg.ok{color:var(--ok)}
+.hidden{display:none!important}
+a{color:var(--accent)}
+
+/* 客人端 */
+#custView .hello{text-align:center;padding:10px 0 4px}
+#custView .hello h2{font-size:32px;margin:0 0 6px}
+#custView .hello p{color:var(--mute);margin:0;font-size:19px}
+#custView input{font-size:30px;padding:18px;text-align:center;letter-spacing:1px}
+#custView label{font-size:20px;color:var(--ink)}
+#custView button.go{font-size:24px;padding:20px;margin-top:24px}
+.thanks{text-align:center;padding:40px 10px}
+.thanks .big{font-size:64px}
+.thanks h2{font-size:30px;margin:10px 0}
+.thanks p{color:var(--mute);font-size:20px}
+
+/* 選項按鈕（一眼可辨） */
+.seg{display:flex;gap:10px;flex-wrap:wrap}
+.seg button{flex:1;min-width:110px;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-size:19px;padding:14px 10px}
+.seg button.on{border-color:transparent;color:#fff}
+.seg button.on.g{background:#2e8b57}.seg button.on.r{background:#d64545}.seg button.on.b{background:#3a6ea5}.seg button.on.n{background:#6b6b6b}
+
+/* 品項 */
+.item{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.item input.n{flex:1}
+.qty{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.qty button{width:52px;height:56px;padding:0;font-size:26px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line)}
+.qty input{width:70px;text-align:center;padding:14px 4px}
+.item .del{width:52px;height:56px;padding:0;font-size:22px;background:transparent;color:var(--warn);border:1.5px solid var(--line);flex:0 0 auto}
+.who{background:var(--soft);border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.who .nm{font-size:24px;font-weight:700}
+.who .ph{font-size:22px;letter-spacing:1px}
+.sum{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;font-size:17px;line-height:1.7}
+.sum b{display:inline-block;min-width:84px;color:var(--mute);font-weight:600}
+.done{text-align:center;padding:24px 10px}
+.done .big{font-size:56px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mode{display:flex;flex-direction:column;align-items:center;gap:6px;padding:34px 10px;border-radius:18px;color:#fff}
+.mode.pick{background:#2f6f4f}.mode.ship{background:#3a6ea5}
+.mode .ic{font-size:60px;line-height:1}.mode .t{font-size:34px}.mode .d{font-size:17px;font-weight:500;opacity:.9}
+.tag{display:inline-block;font-size:15px;font-weight:700;color:#fff;padding:3px 10px;border-radius:8px;vertical-align:3px;margin-right:8px}
+.tag.pickup{background:#2f6f4f}.tag.ship{background:#3a6ea5}
+.shipinfo{margin-top:10px;font-size:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 id="title">🪵 門市自取登記</h1>
+  <button class="small ghost hidden" id="btnAccount">⚙</button>
+</header>
+
+<!-- 第一次設定 -->
+<div class="card hidden" id="loginCard">
+  <div class="step">第一次使用設定（店員）</div>
+  <label for="pass">通關密碼</label>
+  <input type="password" id="pass" autocomplete="off">
+  <label for="who">店員名字（會記錄在 Asana 留言）</label>
+  <input type="text" id="who" autocomplete="off">
+  <div style="height:14px"></div>
+  <button id="btnStart">開始使用</button>
+  <div class="msg" id="loginMsg"></div>
+</div>
+
+<!-- 首頁（店員） -->
+<div id="homeView" class="hidden">
+  <div class="card" style="text-align:center;padding:30px 20px">
+    <h2 style="margin:0 0 4px;font-size:28px">缺貨登記</h2>
+    <p style="color:var(--mute);margin:0 0 22px">選擇方式後，把平板交給客人填寫</p>
+    <div class="modes">
+      <button class="mode pick" data-mode="pickup"><span class="ic">🏪</span><span class="t">自取</span><span class="d">到貨後來門市拿</span></button>
+      <button class="mode ship" data-mode="ship"><span class="ic">🚚</span><span class="t">補寄</span><span class="d">宅配或超商取貨</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 客人端 -->
+<div id="custView" class="hidden">
+  <div class="card">
+    <div class="hello">
+      <h2>您好 😊</h2>
+      <p id="custHint">請留下您的姓名與手機，商品到貨後我們會通知您取貨</p>
+    </div>
+    <label for="cName">姓名</label>
+    <input type="text" id="cName" autocomplete="off" placeholder="例：王小明">
+    <label for="cPhone">手機號碼</label>
+    <input type="tel" id="cPhone" inputmode="numeric" autocomplete="off" placeholder="09xx-xxx-xxx" maxlength="14">
+    <div id="cShipBox" class="shipbox">
+      <label>寄送方式</label>
+      <div class="seg" data-key="ship">
+        <button data-v="宅配" data-c="b">🏠 宅配</button>
+        <button data-v="7-11" data-c="b">7-11</button>
+        <button data-v="全家" data-c="b">全家</button>
+        <button data-v="萊爾富" data-c="b">萊爾富</button>
+      </div>
+      <label for="cAddr" class="addrLabel">收件地址</label>
+      <input type="text" id="cAddr" class="addr" autocomplete="off">
+    </div>
+    <div class="msg" id="custMsg"></div>
+    <button class="go" id="btnCustDone">完成</button>
+    <div style="text-align:center;margin-top:18px;font-size:14px;color:var(--mute)" id="custPrivacy">您的資料只用於本店取貨通知</div>
+  </div>
+  <div style="display:flex;justify-content:space-between">
+    <button class="small ghost" id="btnCustCancel">← 取消（店員）</button>
+    <button class="small ghost" id="btnStaffFirst">店員直接填 →</button>
+  </div>
+</div>
+
+<!-- 客人填完 -->
+<div id="thanksView" class="hidden">
+  <div class="card thanks">
+    <div class="big">🙏</div>
+    <h2>謝謝您！</h2>
+    <p>請將平板交還給店員</p>
+    <div style="height:20px"></div>
+    <button id="btnToStaff" class="ghost" style="max-width:360px;margin:0 auto">店員繼續 →</button>
+  </div>
+</div>
+
+<!-- 店員端 -->
+<div id="staffView" class="hidden">
+  <div class="card">
+    <div class="step"><span class="tag" id="modeTag"></span>① 客人資料</div>
+    <div class="who" id="whoBox">
+      <div><div class="nm" id="sNameTxt"></div><div class="ph" id="sPhoneTxt"></div><div class="shipinfo" id="sShipTxt"></div></div>
+      <button class="small ghost" id="btnEditCust">修改</button>
+    </div>
+    <div id="custEdit" class="hidden">
+      <div class="grid2">
+        <div><label for="sName">姓名</label><input type="text" id="sName" autocomplete="off"></div>
+        <div><label for="sPhone">電話</label><input type="tel" id="sPhone" inputmode="numeric" autocomplete="off"></div>
+      </div>
+      <div class="shipbox">
+        <label>寄送方式</label>
+        <div class="seg" data-key="ship">
+          <button data-v="宅配" data-c="b">🏠 宅配</button>
+          <button data-v="7-11" data-c="b">7-11</button>
+          <button data-v="全家" data-c="b">全家</button>
+          <button data-v="萊爾富" data-c="b">萊爾富</button>
+        </div>
+        <label for="sAddr" class="addrLabel">收件地址</label>
+        <input type="text" id="sAddr" class="addr" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="step" id="itemsStep">② 自取品項</div>
+    <div id="items"></div>
+    <button class="ghost" id="btnAddItem">＋ 再加一個品項</button>
+  </div>
+
+  <div class="card">
+    <div class="step">③ 付款與發票</div>
+    <label>付款狀態</label>
+    <div class="seg" data-key="pay">
+      <button data-v="已付款" data-c="g">✅ 已付款</button>
+      <button data-v="未付款" data-c="r">⏳ 未付款</button>
+    </div>
+    <label for="amount">付款金額（元）</label>
+    <input type="number" id="amount" inputmode="numeric" min="0" placeholder="例：1350">
+    <label>發票狀態</label>
+    <div class="seg" data-key="invoice">
+      <button data-v="需要開立" data-c="b">🧾 需要開立</button>
+      <button data-v="不需開立" data-c="n">不需開立</button>
+    </div>
+    <label>訂購管道</label>
+    <div class="seg" data-key="channel">
+      <button data-v="門市" data-c="b">門市</button>
+      <button data-v="官網" data-c="b">官網</button>
+      <button data-v="直播" data-c="b">直播</button>
+      <button data-v="訊息" data-c="b">訊息</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="step">④ 其他（可不填）</div>
+    <div class="grid2">
+      <div id="dueBox"><label for="due">最慢取貨日</label><input type="date" id="due"></div>
+      <div><label for="orderNo">訂單編號</label><input type="text" id="orderNo" autocomplete="off" autocapitalize="characters"></div>
+    </div>
+    <label for="memo">任務名稱後面的簡短備註（例：有貨聯繫、放鐵架上）</label>
+    <input type="text" id="memo" autocomplete="off" maxlength="40">
+    <label for="note">詳細備註</label>
+    <textarea id="note"></textarea>
+  </div>
+
+  <div class="card">
+    <div class="step">⑤ 確認後送出</div>
+    <div class="sum" id="summary"></div>
+    <div style="height:14px"></div>
+    <div class="row">
+      <button class="ghost" id="btnCancel" style="flex:0 0 140px">取消</button>
+      <button id="btnSubmit">建立到 Asana「門市自取」</button>
+    </div>
+    <div class="msg" id="submitMsg"></div>
+  </div>
+</div>
+
+<!-- 完成 -->
+<div id="doneView" class="hidden">
+  <div class="card done">
+    <div class="big">✅</div>
+    <h2 style="font-size:26px;margin:8px 0" id="doneTitle">已建立到 Asana「門市自取」</h2>
+    <p id="doneName" style="font-size:20px;font-weight:700;margin:6px 0"></p>
+    <p><a id="doneLink" target="_blank" rel="noopener">在 Asana 開啟</a></p>
+    <div style="height:10px"></div>
+    <button id="btnNext" style="max-width:420px;margin:0 auto">下一位客人</button>
+  </div>
+</div>
+</div>
+
+<script>
+// ===== 設定 =====
+const BACKEND = 'https://scan-upload-auth.qwe871126.workers.dev';
+// =================
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+function setMsg(id, text, cls){ const el = $(id); el.textContent = text; el.className = 'msg' + (cls ? ' ' + cls : ''); }
+
+// ---------- 通關密碼 + 名字（跟其他門市小工具一樣，用同一組通關密碼） ----------
+const me = { get pass(){ return store.get('pickup_pass', ''); }, get name(){ return store.get('pickup_name', ''); } };
+const VIEWS = ['homeView', 'custView', 'thanksView', 'staffView', 'doneView'];
+let current = 'homeView';
+function show(v){
+  current = v;
+  VIEWS.forEach(x => $(x).classList.toggle('hidden', x !== v));
+  // 客人端不顯示店員帳號按鈕
+  const custSide = v === 'custView' || v === 'thanksView';
+  $('btnAccount').classList.toggle('hidden', custSide || !me.pass);
+  $('title').textContent = custSide ? '🪵 原木香 ' + MODE_NAME[mode] + '登記' : '🪵 門市缺貨登記（自取／補寄）';
+  window.scrollTo(0, 0);
+}
+function showSetup(open){
+  $('loginCard').classList.toggle('hidden', !open);
+  $('btnAccount').textContent = (me.name ? me.name + ' ' : '') + '⚙';
+  $('btnAccount').classList.toggle('hidden', !me.pass);
+  if (open){ $('pass').value = me.pass; $('who').value = me.name; VIEWS.forEach(x => $(x).classList.add('hidden')); }
+  else show(current);
+}
+$('btnAccount').onclick = () => showSetup($('loginCard').classList.contains('hidden'));
+$('btnStart').onclick = async () => {
+  const pass = $('pass').value.trim(), name = $('who').value.trim();
+  if (!pass) return setMsg('loginMsg', '請輸入通關密碼', 'err');
+  if (!name) return setMsg('loginMsg', '請輸入你的名字', 'err');
+  setMsg('loginMsg', '確認中…');
+  try {
+    await api('/api/check', {}, pass);
+    store.set('pickup_pass', pass); store.set('pickup_name', name);
+    setMsg('loginMsg', '');
+    showSetup(false);
+  } catch(e){ setMsg('loginMsg', e.message, 'err'); }
+};
+async function api(path, body, passOverride){
+  const pass = passOverride || me.pass;
+  if (!pass){ showSetup(true); throw new Error('請先輸入通關密碼'); }
+  const r = await fetch(BACKEND + path, {
+    method: 'POST',
+    headers: { 'X-Access-Code': pass, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && !passOverride){ store.del('pickup_pass'); showSetup(true); }
+  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+
+// ---------- 表單狀態 ----------
+const DEFAULTS = { pay: '未付款', invoice: '需要開立', channel: '門市', ship: '宅配' };
+const MODE_NAME = { pickup: '自取', ship: '補寄' };
+const SECTION_NAME = { pickup: '門市自取', ship: '缺貨補寄' };
+let sel = {}, items = [], mode = 'pickup';
+const isStore = () => sel.ship !== '宅配';
+// 依「自取／補寄」切換畫面文字與欄位
+function applyMode(){
+  const ship = mode === 'ship';
+  document.querySelectorAll('.shipbox').forEach(b => b.classList.toggle('hidden', !ship));
+  $('custHint').textContent = ship ? '請留下您的姓名、手機與寄送方式，商品到貨後會寄給您' : '請留下您的姓名與手機，商品到貨後我們會通知您取貨';
+  $('custPrivacy').textContent = ship ? '您的資料只用於本次寄送' : '您的資料只用於本店取貨通知';
+  $('modeTag').textContent = MODE_NAME[mode]; $('modeTag').className = 'tag ' + mode;
+  $('itemsStep').textContent = ship ? '② 要寄送的品項' : '② 自取品項';
+  $('dueBox').classList.toggle('hidden', ship);
+  $('btnSubmit').textContent = '建立到 Asana「' + SECTION_NAME[mode] + '」';
+  applyShip();
+}
+function applyShip(){
+  const t = isStore() ? '取貨門市（' + sel.ship + ' 店名或店號）' : '收件地址';
+  const ph = isStore() ? '例：彰化中正門市 / 123456' : '例：彰化縣彰化市中正路一段 100 號';
+  document.querySelectorAll('.addrLabel').forEach(l => l.textContent = t);
+  document.querySelectorAll('input.addr').forEach(i => i.placeholder = ph);
+}
+function resetForm(){
+  ['cName','cPhone','cAddr','sName','sPhone','sAddr','amount','due','orderNo','memo','note'].forEach(id => $(id).value = '');
+  sel = { ...DEFAULTS };
+  items = [{ name: '', qty: 1 }];
+  document.querySelectorAll('.seg').forEach(paintSeg);
+  renderItems();
+  setMsg('custMsg', ''); setMsg('submitMsg', '');
+  $('btnSubmit').disabled = false;
+  $('custEdit').classList.add('hidden'); $('whoBox').classList.remove('hidden');
+  applyMode();
+}
+const fmtPhone = p => { const d = p.replace(/\D/g, ''); return /^09\d{8}$/.test(d) ? d.slice(0,4) + '-' + d.slice(4,7) + '-' + d.slice(7) : p; };
+const cleanPhone = p => String(p || '').replace(/[^\d+#\-]/g, '').replace(/-/g, '');
+
+// 選項按鈕
+function paintSeg(seg){
+  const k = seg.dataset.key;
+  seg.querySelectorAll('button').forEach(b => {
+    const on = sel[k] === b.dataset.v;
+    b.className = on ? 'on ' + b.dataset.c : '';
+  });
+}
+document.querySelectorAll('.seg').forEach(seg => {
+  seg.querySelectorAll('button').forEach(b => b.onclick = () => {
+    sel[seg.dataset.key] = b.dataset.v;
+    document.querySelectorAll('.seg[data-key="' + seg.dataset.key + '"]').forEach(paintSeg);
+    if (seg.dataset.key === 'ship') applyShip();
+    renderSummary();
+  });
+});
+
+// 品項
+function renderItems(){
+  const box = $('items'); box.innerHTML = '';
+  items.forEach((it, i) => {
+    const d = document.createElement('div'); d.className = 'item';
+    d.innerHTML = '<input class="n" type="text" placeholder="品名（例：玄燁 30g）" autocomplete="off">' +
+      '<div class="qty"><button type="button">−</button><input type="number" inputmode="numeric" min="1"><button type="button">＋</button></div>' +
+      '<button class="del" type="button" title="刪除">✕</button>';
+    const [n, q] = d.querySelectorAll('input');
+    const [minus, plus, del] = d.querySelectorAll('button');
+    n.value = it.name; q.value = it.qty;
+    n.oninput = () => { it.name = n.value; renderSummary(); };
+    q.oninput = () => { it.qty = Math.max(1, parseInt(q.value, 10) || 1); renderSummary(); };
+    minus.onclick = () => { it.qty = Math.max(1, it.qty - 1); q.value = it.qty; renderSummary(); };
+    plus.onclick = () => { it.qty = Math.min(999, it.qty + 1); q.value = it.qty; renderSummary(); };
+    del.onclick = () => { items.splice(i, 1); if (!items.length) items.push({ name: '', qty: 1 }); renderItems(); };
+    box.appendChild(d);
+  });
+  renderSummary();
+}
+$('btnAddItem').onclick = () => { items.push({ name: '', qty: 1 }); renderItems(); const ns = $('items').querySelectorAll('input.n'); ns[ns.length - 1].focus(); };
+
+function customer(){ return { name: $('sName').value.trim(), phone: cleanPhone($('sPhone').value), addr: $('sAddr').value.trim() }; }
+const shipText = c => sel.ship + (isStore() ? ' 取貨門市：' : '　地址：') + (c.addr || '（未填）');
+function taskTitle(){
+  const c = customer(), m = $('memo').value.trim();
+  return c.name + ' ' + c.phone + (m ? ' (' + m + ')' : '');
+}
+function renderSummary(){
+  const c = customer();
+  $('sNameTxt').textContent = c.name || '（未填姓名）';
+  $('sPhoneTxt').textContent = c.phone ? fmtPhone(c.phone) : '（未填電話）';
+  $('sShipTxt').textContent = mode === 'ship' ? '🚚 ' + shipText(c) : '';
+  const list = items.filter(i => i.name.trim());
+  const amt = $('amount').value;
+  const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[ch]));
+  $('summary').innerHTML =
+    '<div><b>建立到</b><span class="tag ' + mode + '">' + MODE_NAME[mode] + '</span>營業部 › ' + SECTION_NAME[mode] + '</div>' +
+    '<div><b>任務名稱</b>' + esc(taskTitle()) + '</div>' +
+    (mode === 'ship' ? '<div><b>寄送</b>' + esc(shipText(c)) + '</div>' : '') +
+    '<div><b>品項</b>' + (list.length ? list.map(i => esc(i.name.trim()) + ' ×' + i.qty).join('、') : '<span style="color:var(--warn)">尚未輸入</span>') + '</div>' +
+    '<div><b>付款</b>' + sel.pay + (amt !== '' ? '　' + Number(amt).toLocaleString() + ' 元' : '') + '</div>' +
+    '<div><b>發票</b>' + sel.invoice + '　<b>管道</b>' + sel.channel + '</div>' +
+    (mode === 'pickup' && $('due').value ? '<div><b>最慢取貨</b>' + $('due').value + '</div>' : '');
+}
+['sName','sPhone','sAddr','amount','due','memo'].forEach(id => $(id).addEventListener('input', renderSummary));
+
+// ---------- 流程 ----------
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode; resetForm(); show('custView'); setTimeout(() => $('cName').focus(), 50);
+});
+// 店員直接填：把客人畫面已經填的帶過去
+$('btnStaffFirst').onclick = () => {
+  $('sName').value = $('cName').value.trim(); $('sPhone').value = cleanPhone($('cPhone').value); $('sAddr').value = $('cAddr').value.trim();
+  show('staffView'); $('custEdit').classList.remove('hidden'); $('whoBox').classList.add('hidden'); renderSummary();
+};
+$('btnCustCancel').onclick = () => { resetForm(); show('homeView'); };
+$('cPhone').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnCustDone').click(); });
+$('cName').addEventListener('keydown', e => { if (e.key === 'Enter') $('cPhone').focus(); });
+$('btnCustDone').onclick = () => {
+  const name = $('cName').value.trim(), phone = cleanPhone($('cPhone').value);
+  if (!name) return setMsg('custMsg', '請輸入姓名', 'err');
+  if (!/^09\d{8}$/.test(phone) && !/^0\d{7,9}$/.test(phone)) return setMsg('custMsg', '請確認手機號碼（例：0912345678）', 'err');
+  const addr = $('cAddr').value.trim();
+  if (mode === 'ship' && !addr) return setMsg('custMsg', isStore() ? '請填寫取貨門市' : '請填寫收件地址', 'err');
+  $('sName').value = name; $('sPhone').value = phone; $('sAddr').value = addr;
+  document.activeElement && document.activeElement.blur();
+  show('thanksView');
+};
+$('btnToStaff').onclick = () => { show('staffView'); renderSummary(); };
+$('btnEditCust').onclick = () => { $('custEdit').classList.remove('hidden'); $('whoBox').classList.add('hidden'); };
+$('btnCancel').onclick = () => { if (confirm('確定取消這張自取單？填的內容會清掉。')){ resetForm(); show('homeView'); } };
+$('btnNext').onclick = () => { resetForm(); show('homeView'); };
+
+$('btnSubmit').onclick = async () => {
+  const c = customer();
+  const list = items.map(i => ({ name: i.name.trim(), qty: i.qty })).filter(i => i.name);
+  if (!c.name || !c.phone){ $('custEdit').classList.remove('hidden'); $('whoBox').classList.add('hidden'); return setMsg('submitMsg', '請填客人姓名和電話', 'err'); }
+  if (mode === 'ship' && !c.addr){ $('custEdit').classList.remove('hidden'); $('whoBox').classList.add('hidden'); return setMsg('submitMsg', isStore() ? '請填取貨門市' : '請填收件地址', 'err'); }
+  if (!list.length) return setMsg('submitMsg', '請至少輸入一個品項', 'err');
+  if (sel.pay === '已付款' && $('amount').value === '') return setMsg('submitMsg', '已付款請填付款金額', 'err');
+  $('btnSubmit').disabled = true;
+  setMsg('submitMsg', '建立中…');
+  try {
+    const r = await api('/api/pickup', {
+      type: mode, ship: mode === 'ship' ? sel.ship : '', address: mode === 'ship' ? c.addr : '',
+      customer: c.name, phone: c.phone, items: list,
+      pay: sel.pay, amount: $('amount').value, invoice: sel.invoice, channel: sel.channel,
+      due: mode === 'pickup' ? $('due').value : '', orderNo: $('orderNo').value.trim(), memo: $('memo').value.trim(), note: $('note').value.trim(),
+      staff: me.name
+    });
+    $('doneTitle').textContent = '已建立到 Asana「' + SECTION_NAME[mode] + '」';
+    $('doneName').textContent = r.name || taskTitle();
+    $('doneLink').href = r.url || '#';
+    show('doneView');
+  } catch(e){
+    $('btnSubmit').disabled = false;
+    setMsg('submitMsg', '建立失敗：' + e.message + '\n資料還在，可以再按一次。', 'err');
+  }
+};
+
+resetForm();
+if (!me.pass || !me.name) showSetup(true); else show('homeView');
+</script>
+</body>
+</html>
