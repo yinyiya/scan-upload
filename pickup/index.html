@@ -216,15 +216,8 @@ a{color:var(--accent)}
   </div>
 
   <div class="card">
-    <div class="step">④ 其他（可不填）</div>
-    <div class="grid2">
-      <div id="dueBox"><label for="due">最慢取貨日</label><input type="date" id="due"></div>
-      <div><label for="orderNo">訂單編號</label><input type="text" id="orderNo" autocomplete="off" autocapitalize="characters"></div>
-    </div>
-    <label for="memo">任務名稱後面的簡短備註（例：有貨聯繫、放鐵架上）</label>
-    <input type="text" id="memo" autocomplete="off" maxlength="40">
-    <label for="note">詳細備註</label>
-    <textarea id="note"></textarea>
+    <div class="step">④ 詳細備註（可不填）</div>
+    <textarea id="note" placeholder="會寫在任務說明的品項下面"></textarea>
   </div>
 
   <div class="card">
@@ -327,7 +320,6 @@ function applyMode(){
   $('custPrivacy').textContent = ship ? '您的資料只用於本次寄送' : '您的資料只用於本店取貨通知';
   $('modeTag').textContent = MODE_NAME[mode]; $('modeTag').className = 'tag ' + mode;
   $('itemsStep').textContent = ship ? '② 要寄送的品項' : '② 自取品項';
-  $('dueBox').classList.toggle('hidden', ship);
   $('btnSubmit').textContent = '建立到 Asana「' + SECTION_NAME[mode] + '」';
   applyShip();
 }
@@ -412,7 +404,7 @@ function addrValue(inp){
 }
 function copyAddr(from, to){ to.value = from.value; to.dataset.store = from.dataset.store || ''; refreshPicker(to); }
 function resetForm(){
-  ['cName','cPhone','cAddr','sName','sPhone','sAddr','amount','due','orderNo','memo','note'].forEach(id => $(id).value = '');
+  ['cName','cPhone','cAddr','sName','sPhone','sAddr','amount','note'].forEach(id => $(id).value = '');
   ['cAddr','sAddr'].forEach(id => { $(id).dataset.store = ''; $(id).dataset.warned = ''; });
   sel = { ...DEFAULTS };
   items = [{ name: '', qty: 1 }];
@@ -475,8 +467,8 @@ $('btnAddItem').onclick = () => { items.push({ name: '', qty: 1 }); renderItems(
 function customer(){ return { name: $('sName').value.trim(), phone: cleanPhone($('sPhone').value), addr: addrValue($('sAddr')) }; }
 const shipText = c => sel.ship + (isStore() ? ' 取貨門市：' : '　地址：') + (c.addr || '（未填）');
 function taskTitle(){
-  const c = customer(), m = $('memo').value.trim();
-  return c.name + ' ' + c.phone + (m ? ' (' + m + ')' : '');
+  const c = customer();
+  return c.name + ' ' + c.phone;
 }
 function renderSummary(){
   const c = customer();
@@ -492,10 +484,9 @@ function renderSummary(){
     (mode === 'ship' ? '<div><b>寄送</b>' + esc(shipText(c)) + '</div>' : '') +
     '<div><b>品項</b>' + (list.length ? list.map(i => esc(i.name.trim()) + ' ×' + i.qty).join('、') : '<span style="color:var(--warn)">尚未輸入</span>') + '</div>' +
     '<div><b>付款</b>' + sel.pay + (amt !== '' ? '　' + Number(amt).toLocaleString() + ' 元' : '') + '</div>' +
-    '<div><b>發票</b>' + sel.invoice + '　<b>管道</b>' + sel.channel + '</div>' +
-    (mode === 'pickup' && $('due').value ? '<div><b>最慢取貨</b>' + $('due').value + '</div>' : '');
+    '<div><b>發票</b>' + sel.invoice + '　<b>管道</b>' + sel.channel + '</div>';
 }
-['sName','sPhone','sAddr','amount','due','memo'].forEach(id => $(id).addEventListener('input', renderSummary));
+['sName','sPhone','sAddr','amount'].forEach(id => $(id).addEventListener('input', renderSummary));
 
 // ---------- 流程 ----------
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => {
@@ -546,7 +537,7 @@ $('btnSubmit').onclick = async () => {
       type: mode, ship: mode === 'ship' ? sel.ship : '', address: mode === 'ship' ? c.addr : '',
       customer: c.name, phone: c.phone, items: list,
       pay: sel.pay, amount: $('amount').value, invoice: sel.invoice, channel: sel.channel,
-      due: mode === 'pickup' ? $('due').value : '', orderNo: $('orderNo').value.trim(), memo: $('memo').value.trim(), note: $('note').value.trim(),
+      note: $('note').value.trim(),
       staff: me.name
     });
     $('doneTitle').textContent = '已建立到 Asana「' + SECTION_NAME[mode] + '」';
